@@ -1,0 +1,55 @@
+* { 
+  font-family: 'DM Sans', sans-serif; 
+}
+
+body { 
+  box-sizing: border-box; 
+}
+
+:root {
+  --bg: #0f1117;
+  --surface: #1a1d2b;
+  --text-col: #e4e4e7;
+  --primary: #6366f1;
+  --secondary: #3f4263;
+}
+
+.tab-active { 
+  border-bottom: 3px solid var(--primary); 
+  color: var(--primary); 
+  font-weight: 600; 
+}
+
+.tab-inactive { 
+  border-bottom: 3px solid transparent; 
+  color: var(--text-col); 
+  opacity: 0.5; 
+}
+
+.day-checked { 
+  background: var(--primary); 
+  color: #fff; 
+  transform: scale(1.08); 
+}
+
+.day-unchecked:hover { 
+  background: var(--surface); 
+}
+
+.toast-show { 
+  animation: slideUp 0.3s ease; 
+}
+
+.fade-in { 
+  animation: fadeIn 0.35s ease; 
+}
+
+@keyframes slideUp { 
+  from { opacity: 0; transform: translateY(20px); } 
+  to { opacity: 1; transform: translateY(0); } 
+}
+
+@keyframes fadeIn { 
+  from { opacity: 0; } 
+  to { opacity: 1; } 
+}

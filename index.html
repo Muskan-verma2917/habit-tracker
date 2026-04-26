@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Habit Tracker</title>
+  
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="h-full" style="background:var(--bg); color:var(--text-col); margin:0;">
+  <div id="app" class="h-full w-full flex flex-col overflow-auto">
+    
+    <header class="px-5 pt-5 pb-3 flex items-center justify-between">
+      <h1 id="appTitle" class="text-2xl font-bold" style="color:var(--primary);">Habit Tracker</h1>
+      <div class="flex gap-2">
+        <button id="prevMonth" class="p-2 rounded-lg hover:opacity-80" style="background:var(--surface);">
+          <i data-lucide="chevron-left" style="width:18px;height:18px;"></i>
+        </button> 
+        <span id="monthLabel" class="px-3 py-2 rounded-lg font-semibold text-sm" style="background:var(--surface);"></span> 
+        <button id="nextMonth" class="p-2 rounded-lg hover:opacity-80" style="background:var(--surface);">
+          <i data-lucide="chevron-right" style="width:18px;height:18px;"></i>
+        </button>
+      </div>
+    </header>
+
+    <div id="tabBar" class="flex px-5 gap-1 overflow-x-auto flex-shrink-0" style="border-bottom:1px solid var(--secondary);"></div>
+
+    <div id="content" class="flex-1 px-5 py-4 fade-in">
+      
+      <div id="emptyState" class="flex flex-col items-center justify-center gap-4 py-16 opacity-60">
+        <i data-lucide="plus-circle" style="width:48px;height:48px;color:var(--primary);"></i>
+        <p class="text-lg">Add your first habit to get started!</p>
+      </div>
+
+      <div id="calendarArea" class="hidden max-w-sm mx-auto w-full mt-2">
+        <div class="grid grid-cols-7 gap-1 mb-2 text-center text-xs font-semibold opacity-50" id="dayHeaders"></div>
+        <div id="calendarGrid" class="grid grid-cols-7 gap-1"></div>
+        <div id="statsBar" class="mt-4 flex gap-3 text-sm opacity-70"></div>
+      </div>
+    </div>
+
+<div class="px-5 pb-8 pt-4 flex justify-center flex-shrink-0 w-full">
+      <div class="flex w-full max-w-sm items-center gap-2 p-1.5 rounded-full shadow-xl" style="background:var(--surface); border:1px solid var(--secondary);">
+        
+        <input id="habitInput" type="text" placeholder="Type a new habit..." class="flex-1 bg-transparent px-5 py-2 text-sm outline-none" style="color:var(--text-col);" maxlength="30"> 
+        
+        <button id="addBtn" class="px-6 py-2.5 rounded-full font-bold text-sm text-white flex items-center gap-1 hover:scale-105 transition-transform" style="background:var(--primary); box-shadow: 0 4px 10px rgba(99, 102, 241, 0.4);"> 
+          <i data-lucide="plus" style="width:18px;height:18px;"></i> Add 
+        </button>
+        
+      </div>
+    </div>
+    <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 px-4 py-2 rounded-lg text-sm font-medium hidden" style="background:var(--primary);color:#fff;z-index:50;"></div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
