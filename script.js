@@ -1,18 +1,24 @@
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
-// LocalStorage se data lena (taaki data hamesha save rahe)
+// LocalStorage se Habits aur Tasks dono ka data nikalna
 let allHabits = JSON.parse(localStorage.getItem('myHabitTrackerData')) || [];
+let allTasks = JSON.parse(localStorage.getItem('myHabitTasksData')) || {}; 
+
 let activeTab = 0;
 let viewYear = new Date().getFullYear();
 let viewMonth = new Date().getMonth();
 
-// Data ko LocalStorage mein save karne ka function
+// Naya: Selected Date set karna (shuru mein aaj ki date)
+const todayInit = new Date();
+let selectedDateStr = `${todayInit.getFullYear()}-${String(todayInit.getMonth()+1).padStart(2,'0')}-${String(todayInit.getDate()).padStart(2,'0')}`;
+
+// Dono data ko save karne ka function
 function saveData() {
   localStorage.setItem('myHabitTrackerData', JSON.stringify(allHabits));
+  localStorage.setItem('myHabitTasksData', JSON.stringify(allTasks));
 }
 
-// Toast Message dikhane ka function
 function showToast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg; 
@@ -20,10 +26,10 @@ function showToast(msg) {
   setTimeout(() => { t.className += ' hidden'; }, 2000);
 }
 
-// Tabs (Habits ki list) Render karna
+// ---------------- HABITS TAB LOGIC ----------------
 function renderTabs() {
   const bar = document.getElementById('tabBar');
-  bar.innerHTML = ''; // Pehle ka sab clear karo
+  bar.innerHTML = ''; 
 
   allHabits.forEach((h, i) => {
     let tab = document.createElement('button');
@@ -37,7 +43,6 @@ function renderTabs() {
     bar.appendChild(tab);
   });
 
-  // Delete button (sabse right mein)
   if (allHabits.length > 0) {
     let delBtn = document.createElement('button');
     delBtn.className = 'ml-auto px-4 py-3 text-sm opacity-50 hover:opacity-100 hover:text-red-500 flex-shrink-0 transition-colors cursor-pointer';
@@ -45,12 +50,10 @@ function renderTabs() {
     delBtn.addEventListener('click', deleteHabit);
     bar.appendChild(delBtn);
   }
-
-  // Icons ko refresh karo
   if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
-// Calendar Render karna
+// ---------------- CALENDAR LOGIC ----------------
 function renderCalendar() {
   document.getElementById('monthLabel').textContent = MONTHS[viewMonth] + ' ' + viewYear;
 
@@ -66,13 +69,10 @@ function renderCalendar() {
   empty.classList.add('hidden'); 
   cal.classList.remove('hidden');
 
-  // Day headers
   const dh = document.getElementById('dayHeaders');
   if (!dh.children.length) {
     DAYS.forEach(d => { 
-      const s = document.createElement('span'); 
-      s.textContent = d; 
-      dh.appendChild(s); 
+      const s = document.createElement('span'); s.textContent = d; dh.appendChild(s); 
     });
   }
 
@@ -81,7 +81,7 @@ function renderCalendar() {
   const checked = new Set((habit.checked_dates || '').split(',').filter(Boolean));
 
   const grid = document.getElementById('calendarGrid');
-  grid.innerHTML = ''; // Naya mahina banane se pehle purana grid saaf karo
+  grid.innerHTML = ''; 
 
   const firstDay = new Date(viewYear, viewMonth, 1).getDay();
   const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
@@ -102,6 +102,7 @@ function renderCalendar() {
     const isChecked = checked.has(dateStr);
     if (isChecked) checkedCount++;
     const isToday = today.getFullYear() === viewYear && today.getMonth() === viewMonth && today.getDate() === day;
+    const isSelected = dateStr === selectedDateStr;
 
     cell.dataset.date = dateStr;
     cell.className = 'w-full aspect-square flex items-center justify-center rounded-lg text-sm cursor-pointer transition-all font-semibold';
@@ -117,19 +118,24 @@ function renderCalendar() {
       cell.style.color = 'var(--text-col)';
       cell.style.fontSize = '16px';
       cell.style.fontWeight = '600';
-      cell.style.border = isToday ? '2px solid var(--primary)' : 'none';
       cell.innerHTML = String(day);
     }
+
+    // Naya: Highlight the selected day for tasks
+    if (isSelected) {
+      cell.style.boxShadow = '0 0 0 2px var(--text-col)';
+    } else if (isToday && !isChecked) {
+      cell.style.border = '2px solid var(--primary)';
+    }
+
     grid.appendChild(cell);
   }
 
-  // Stats update karo
   const stats = document.getElementById('statsBar');
   const percent = daysInMonth > 0 ? Math.round(checkedCount/daysInMonth*100) : 0;
   stats.innerHTML = `<span>✅ ${checkedCount}/${daysInMonth} days</span><span>•</span><span>📊 ${percent}% complete</span>`;
 }
 
-// Tick lagane aur hatane ka function
 function toggleDay(dateStr) {
   const habit = allHabits[activeTab];
   if (!habit) return;
@@ -139,11 +145,9 @@ function toggleDay(dateStr) {
   else checked.add(dateStr);
 
   habit.checked_dates = [...checked].join(',');
-  saveData(); // Data save kiya
-  renderCalendar(); // Calendar update kiya
+  saveData();
 }
 
-// Habit delete karne ka function
 function deleteHabit() {
   if (!allHabits[activeTab]) return;
   allHabits.splice(activeTab, 1);
@@ -154,41 +158,115 @@ function deleteHabit() {
   showToast('Habit deleted');
 }
 
-// Click events lagana
-document.getElementById('calendarGrid').addEventListener('click', (e) => {
-  const cell = e.target.closest('[data-date]');
-  if (cell) toggleDay(cell.dataset.date);
+// ---------------- NAYA: TASKS LOGIC ----------------
+function renderTasks() {
+  const dateObj = new Date(selectedDateStr);
+  const todayObj = new Date();
+  const isToday = dateObj.toDateString() === todayObj.toDateString();
+  
+  document.getElementById('selectedDateText').textContent = isToday ? 'Today' : dateObj.toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
+
+  const list = document.getElementById('taskList');
+  list.innerHTML = '';
+
+  const tasksForDay = allTasks[selectedDateStr] || [];
+  
+  if (tasksForDay.length === 0) {
+    list.innerHTML = '<p class="text-xs opacity-50 py-3 text-center">No tasks for this day. Enjoy!</p>';
+    return;
+  }
+
+  tasksForDay.forEach((task, index) => {
+    const item = document.createElement('div');
+    item.className = 'flex justify-between items-center p-3 rounded-lg text-sm transition-all';
+    item.style.background = 'var(--surface)';
+
+    item.innerHTML = `
+      <div class="flex items-center gap-3 flex-1 cursor-pointer" onclick="toggleTask(${index})">
+        <div class="w-5 h-5 rounded border border-gray-500 flex items-center justify-center transition-colors ${task.done ? 'bg-indigo-500 border-indigo-500' : ''}">
+          ${task.done ? '<i data-lucide="check" style="width:12px;height:12px;color:white;"></i>' : ''}
+        </div>
+        <span class="${task.done ? 'line-through opacity-50' : ''}">${task.text}</span>
+      </div>
+      <button onclick="deleteTask(${index})" class="opacity-50 hover:opacity-100 hover:text-red-500 ml-3">
+        <i data-lucide="trash-2" style="width:16px;height:16px;"></i>
+      </button>
+    `;
+    list.appendChild(item);
+  });
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+window.toggleTask = function(index) {
+  if (allTasks[selectedDateStr] && allTasks[selectedDateStr][index]) {
+    allTasks[selectedDateStr][index].done = !allTasks[selectedDateStr][index].done;
+    saveData();
+    renderTasks();
+  }
+};
+
+window.deleteTask = function(index) {
+  if (allTasks[selectedDateStr]) {
+    allTasks[selectedDateStr].splice(index, 1);
+    if (allTasks[selectedDateStr].length === 0) delete allTasks[selectedDateStr];
+    saveData();
+    renderTasks();
+  }
+};
+
+document.getElementById('saveTaskBtn').addEventListener('click', () => {
+  const input = document.getElementById('taskInput');
+  const text = input.value.trim();
+  if (!text) return;
+
+  if (!allTasks[selectedDateStr]) allTasks[selectedDateStr] = [];
+  allTasks[selectedDateStr].push({ text, done: false });
+  
+  input.value = '';
+  saveData();
+  renderTasks();
 });
 
-// Naya Habit Add karna (Ab yeh bina ruke kaam karega)
+document.getElementById('taskInput').addEventListener('keydown', e => { 
+  if (e.key === 'Enter') { e.preventDefault(); document.getElementById('saveTaskBtn').click(); } 
+});
+
+// ---------------- EVENTS & INITIALIZATION ----------------
+
+// Naya: Calendar par click karne se Date select hogi aur Habit toggle hoga
+document.getElementById('calendarGrid').addEventListener('click', (e) => {
+  const cell = e.target.closest('[data-date]');
+  if (cell) {
+    selectedDateStr = cell.dataset.date; // 1. Date select ki
+    toggleDay(selectedDateStr);          // 2. Habit ka tick mark update kiya
+    renderCalendar();                    // 3. UI update kiya (Highlight dikhane ke liye)
+    renderTasks();                       // 4. Us din ke Tasks load kiye
+  }
+});
+
 document.getElementById('addBtn').addEventListener('click', () => {
   const input = document.getElementById('habitInput');
   const name = input.value.trim();
   
-  if (!name) return; // Agar khali hai toh kuch mat karo
+  if (!name) return; 
   if (allHabits.length >= 999) { showToast('Maximum habits reached!'); return; }
   
   const newHabit = { habit_name: name, checked_dates: '' };
-  allHabits.push(newHabit); // List mein daala
-  activeTab = allHabits.length - 1; // Naye wale ko select kiya
+  allHabits.push(newHabit); 
+  activeTab = allHabits.length - 1; 
   
-  saveData(); // LocalStorage mein save kiya
-  input.value = ''; // Input box khali kiya
+  saveData(); 
+  input.value = ''; 
   
   renderTabs();
   renderCalendar();
   showToast('Habit added!');
 });
 
-// Enter key dabane par bhi add ho jaye
 document.getElementById('habitInput').addEventListener('keydown', e => { 
-  if (e.key === 'Enter') { 
-    e.preventDefault(); 
-    document.getElementById('addBtn').click(); 
-  } 
+  if (e.key === 'Enter') { e.preventDefault(); document.getElementById('addBtn').click(); } 
 });
 
-// Mahina badalne ke buttons
 document.getElementById('prevMonth').addEventListener('click', () => { 
   viewMonth--; 
   if (viewMonth < 0) { viewMonth = 11; viewYear--; } 
@@ -201,7 +279,8 @@ document.getElementById('nextMonth').addEventListener('click', () => {
   renderCalendar(); 
 });
 
-// Start karte hi sab load karo
+// App Start
 renderTabs();
 renderCalendar();
+renderTasks(); // Tasks ko bhi start mein render karna
 if (typeof lucide !== 'undefined') lucide.createIcons();
