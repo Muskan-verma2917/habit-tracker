@@ -1,7 +1,6 @@
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
-// LocalStorage se Habits aur Tasks dono ka data nikalna
 let allHabits = JSON.parse(localStorage.getItem('myHabitTrackerData')) || [];
 let allTasks = JSON.parse(localStorage.getItem('myHabitTasksData')) || {}; 
 
@@ -9,11 +8,9 @@ let activeTab = 0;
 let viewYear = new Date().getFullYear();
 let viewMonth = new Date().getMonth();
 
-// Naya: Selected Date set karna (shuru mein aaj ki date)
 const todayInit = new Date();
 let selectedDateStr = `${todayInit.getFullYear()}-${String(todayInit.getMonth()+1).padStart(2,'0')}-${String(todayInit.getDate()).padStart(2,'0')}`;
 
-// Dono data ko save karne ka function
 function saveData() {
   localStorage.setItem('myHabitTrackerData', JSON.stringify(allHabits));
   localStorage.setItem('myHabitTasksData', JSON.stringify(allTasks));
@@ -39,6 +36,7 @@ function renderTabs() {
       activeTab = i; 
       renderTabs(); 
       renderCalendar(); 
+      renderTasks(); // Tab change hone par Tasks bhi update honge
     });
     bar.appendChild(tab);
   });
@@ -121,7 +119,6 @@ function renderCalendar() {
       cell.innerHTML = String(day);
     }
 
-    // Naya: Highlight the selected day for tasks
     if (isSelected) {
       cell.style.boxShadow = '0 0 0 2px var(--text-col)';
     } else if (isToday && !isChecked) {
@@ -155,21 +152,38 @@ function deleteHabit() {
   saveData();
   renderTabs();
   renderCalendar();
+  renderTasks();
   showToast('Habit deleted');
 }
 
-// ---------------- NAYA: TASKS LOGIC ----------------
-function renderTasks() {
-  const dateObj = new Date(selectedDateStr);
-  const todayObj = new Date();
-  const isToday = dateObj.toDateString() === todayObj.toDateString();
-  
-  document.getElementById('selectedDateText').textContent = isToday ? 'Today' : dateObj.toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
+// ---------------- TASKS LOGIC (UPDATED FOR SPECIFIC HABIT) ----------------
+function getTaskKey() {
+  if (allHabits.length === 0) return null;
+  const habitName = allHabits[activeTab].habit_name;
+  // Key format: HabitName_Date (e.g. "Gym_2024-04-30")
+  return `${habitName}_${selectedDateStr}`;
+}
 
+function renderTasks() {
   const list = document.getElementById('taskList');
   list.innerHTML = '';
 
-  const tasksForDay = allTasks[selectedDateStr] || [];
+  if (allHabits.length === 0) {
+    document.getElementById('selectedDateText').textContent = 'Today';
+    return;
+  }
+
+  const dateObj = new Date(selectedDateStr);
+  const todayObj = new Date();
+  const isToday = dateObj.toDateString() === todayObj.toDateString();
+  const currentHabitName = allHabits[activeTab].habit_name;
+  
+  // Heading mein Habit ka naam bhi dikhega
+  const dateDisplay = isToday ? 'Today' : dateObj.toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
+  document.getElementById('selectedDateText').textContent = `${dateDisplay} (${currentHabitName})`;
+
+  const taskKey = getTaskKey();
+  const tasksForDay = allTasks[taskKey] || [];
   
   if (tasksForDay.length === 0) {
     list.innerHTML = '<p class="text-xs opacity-50 py-3 text-center">No tasks for this day. Enjoy!</p>';
@@ -198,17 +212,19 @@ function renderTasks() {
 }
 
 window.toggleTask = function(index) {
-  if (allTasks[selectedDateStr] && allTasks[selectedDateStr][index]) {
-    allTasks[selectedDateStr][index].done = !allTasks[selectedDateStr][index].done;
+  const taskKey = getTaskKey();
+  if (allTasks[taskKey] && allTasks[taskKey][index]) {
+    allTasks[taskKey][index].done = !allTasks[taskKey][index].done;
     saveData();
     renderTasks();
   }
 };
 
 window.deleteTask = function(index) {
-  if (allTasks[selectedDateStr]) {
-    allTasks[selectedDateStr].splice(index, 1);
-    if (allTasks[selectedDateStr].length === 0) delete allTasks[selectedDateStr];
+  const taskKey = getTaskKey();
+  if (allTasks[taskKey]) {
+    allTasks[taskKey].splice(index, 1);
+    if (allTasks[taskKey].length === 0) delete allTasks[taskKey];
     saveData();
     renderTasks();
   }
@@ -219,8 +235,11 @@ document.getElementById('saveTaskBtn').addEventListener('click', () => {
   const text = input.value.trim();
   if (!text) return;
 
-  if (!allTasks[selectedDateStr]) allTasks[selectedDateStr] = [];
-  allTasks[selectedDateStr].push({ text, done: false });
+  const taskKey = getTaskKey();
+  if (!taskKey) return;
+
+  if (!allTasks[taskKey]) allTasks[taskKey] = [];
+  allTasks[taskKey].push({ text, done: false });
   
   input.value = '';
   saveData();
@@ -232,15 +251,13 @@ document.getElementById('taskInput').addEventListener('keydown', e => {
 });
 
 // ---------------- EVENTS & INITIALIZATION ----------------
-
-// Naya: Calendar par click karne se Date select hogi aur Habit toggle hoga
 document.getElementById('calendarGrid').addEventListener('click', (e) => {
   const cell = e.target.closest('[data-date]');
   if (cell) {
-    selectedDateStr = cell.dataset.date; // 1. Date select ki
-    toggleDay(selectedDateStr);          // 2. Habit ka tick mark update kiya
-    renderCalendar();                    // 3. UI update kiya (Highlight dikhane ke liye)
-    renderTasks();                       // 4. Us din ke Tasks load kiye
+    selectedDateStr = cell.dataset.date; 
+    toggleDay(selectedDateStr);          
+    renderCalendar();                    
+    renderTasks();                       
   }
 });
 
@@ -260,6 +277,7 @@ document.getElementById('addBtn').addEventListener('click', () => {
   
   renderTabs();
   renderCalendar();
+  renderTasks();
   showToast('Habit added!');
 });
 
@@ -282,5 +300,5 @@ document.getElementById('nextMonth').addEventListener('click', () => {
 // App Start
 renderTabs();
 renderCalendar();
-renderTasks(); // Tasks ko bhi start mein render karna
+renderTasks(); 
 if (typeof lucide !== 'undefined') lucide.createIcons();
